@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#352522">
+  <meta name="description" content="用歷史行情、大盤、估值、法人買賣超和公司公告，練習台股買賣決策與復盤。">
+  <title>股市時光機｜台股決策實驗室</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./case-data.js"></script>
+  <script defer src="./game.js"></script>
+  <script defer src="./config.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <header class="site-head">
+    <div class="shell head-inner">
+      <a class="brand" href="./index.html" aria-label="股市時光機首頁"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>股市時光機</a>
+      <nav class="head-links" aria-label="頁面導覽">
+        <button id="case-open" class="text-btn" type="button">選擇案例</button>
+        <button id="about-open" class="text-btn" type="button">玩法與來源</button>
+        <button id="restart" class="outline dark" type="button" disabled>重新開始</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="intro" aria-labelledby="main-title">
+      <div class="intro-content">
+        <p class="eyebrow"><span></span> 真實行情 · 歷史復盤</p>
+        <h1 id="main-title" tabindex="-1">股市時光機｜台股決策實驗室</h1>
+        <p id="case-intro" class="intro-copy"></p>
+      </div>
+      <div class="ticker" aria-label="股票代號 2330，臺灣證券交易所"><span>TWSE</span><strong>2330</strong><small>台積電</small></div>
+    </section>
+
+    <ol id="timeline" class="timeline" aria-label="闖關進度"></ol>
+
+    <section id="play-view" class="arena" aria-label="闖關操作">
+      <div class="market-stack">
+        <section class="card event" aria-labelledby="event-title">
+          <div class="card-top"><h2 id="event-title" tabindex="-1">事件卡</h2><span class="date-tag" id="event-badge"></span></div>
+          <div id="event-body"></div>
+        </section>
+
+        <section class="card market" aria-labelledby="market-title">
+          <div class="card-top"><h2 id="market-title" tabindex="-1">當時行情</h2><span id="market-date" class="date-tag"></span></div>
+          <div class="quote"><span id="last-close" class="number"></span><span class="quote-unit">收盤元／股</span><span id="day-move" class="change"></span></div>
+          <p id="opening-quote" class="small muted"></p>
+          <div class="chart-area" id="market-chart-wrap">
+            <canvas id="market-chart" tabindex="0" role="img" aria-label="2330 收盤價與成交股數。用左右方向鍵查看各交易日的開盤與收盤價。"></canvas>
+            <output class="chart-tip" id="market-tip" aria-live="off" hidden></output>
+          </div>
+          <div class="chart-legend"><span><i class="chart-up"></i> 上漲</span><span><i class="chart-down"></i> 下跌</span><span><i class="chart-flat"></i> 持平</span><span>下方柱狀為成交股數</span><span id="chart-range" class="chart-range"></span></div>
+          <div id="round-market" class="round-market"></div>
+          <details class="price-table-wrap"><summary>查看截至本回合的全部行情</summary><div class="scroll-table"><table><thead><tr><th scope="col">交易日</th><th scope="col">開盤價</th><th scope="col">收盤價</th><th scope="col">成交股數</th></tr></thead><tbody id="price-body"></tbody></table></div></details>
+        </section>
+
+        <section class="card research" aria-labelledby="research-title">
+          <div class="card-top"><h2 id="research-title" tabindex="-1">選股檢查</h2><span id="research-date" class="date-tag"></span></div>
+          <div id="research-body"></div>
+          <div id="research-reports" class="research-reports"></div>
+          <details id="fundamentals" class="inline-details">
+            <summary>查閱當時已公布的 12 個月營收與近 4 季財報</summary>
+            <div id="fundamental-body"></div>
+          </details>
+        </section>
+      </div>
+
+      <div class="decision-stack">
+        <section class="card decision" aria-labelledby="decision-title">
+          <div class="card-top"><h2 id="decision-title" tabindex="-1">本回合決策</h2><span id="round-count" class="date-tag"></span></div>
+          <p id="round-question" class="round-question"></p>
+          <div class="decision-guide">
+            <h3 id="decision-guide-title">下決策前，可以先查</h3>
+            <ul id="decision-hints"></ul>
+            <p class="small muted">寫下一項支持你的數據，再寫出什麼情況會讓你改變安排。</p>
+          </div>
+          <dl class="portfolio"><div><dt>模擬資產</dt><dd id="assets"></dd></div><div><dt>可用現金</dt><dd id="cash"></dd></div><div><dt>持股</dt><dd id="shares"></dd></div></dl>
+          <p id="last-order" class="small muted" hidden></p>
+          <div id="thesis-panel" class="decision-guide" aria-labelledby="thesis-title">
+            <h3 id="thesis-title">先留一個 20 日看法</h3>
+            <p class="small muted" id="thesis-help">你預期 20 個交易日後，台積電收盤價會高於或低於今天？結算後可核對。可跳過。</p>
+            <label class="field-label" for="thesis-direction">20 日方向</label>
+            <select id="thesis-direction" aria-describedby="thesis-help">
+              <option value="">暫不選擇</option>
+              <option value="up">高於今天</option>
+              <option value="down">低於今天</option>
+            </select>
+            <div id="thesis-reason-fields" hidden>
+              <label class="field-label" for="thesis-reason">哪項數據支持這個看法？</label>
+              <input type="text" id="thesis-reason" maxlength="200" placeholder="例如：20 日均價、營收趨勢或同業表現">
+            </div>
+          </div>
+          <form id="decision-form" novalidate>
+            <fieldset class="actions"><legend>你的選擇</legend>
+              <label><input type="radio" name="action" value="buy"><span><b id="buy-label">買進</b><small>自訂股數</small></span></label>
+              <label><input type="radio" name="action" value="hold"><span><b>觀望</b><small>維持持股</small></span></label>
+              <label><input type="radio" name="action" value="sell"><span><b>賣出</b><small>可部分或全數賣出</small></span></label>
+            </fieldset>
+            <div id="quantity-fields" hidden>
+              <label class="field-label" for="quantity">交易股數</label>
+              <div class="ask-form"><input id="quantity" type="number" min="1" step="1" inputmode="numeric" aria-describedby="quantity-note"><button id="sell-all" type="button" class="outline" hidden>全數賣出</button></div>
+              <p id="quantity-note" class="small muted"></p>
+            </div>
+            <label class="field-label" for="reason">決策理由</label>
+            <textarea id="reason" placeholder="我看的是……如果……我會重新評估。" rows="3" maxlength="400"></textarea>
+            <p id="decision-error" class="error" role="alert" hidden></p>
+            <button id="submit-decision" class="primary full" type="submit">鎖定決策並推進 10 個交易日</button>
+            <p id="trade-note" class="small muted"></p>
+          </form>
+          <button id="settle-now" class="outline full" type="button">以當日收盤價提前結算</button>
+          <p class="small muted">結算按目前收盤價估值。遊戲無倒數。</p>
+        </section>
+
+        <section class="card holdings" aria-labelledby="holdings-title">
+          <div class="card-top"><h2 id="holdings-title">持股明細</h2><span id="holding-date" class="date-tag"></span></div>
+          <div id="holding-body"></div>
+        </section>
+
+        <section class="card coach" aria-labelledby="coach-title">
+          <div class="card-top"><h2 id="coach-title">投資教練</h2><span id="coach-mode" class="date-tag"></span></div>
+          <p class="muted small" id="coach-help"></p>
+          <div class="quick" aria-label="可選問題" aria-describedby="coach-help">
+            <button type="button" data-question="成交股數的變化可以怎麼解讀？">怎麼看成交量？</button>
+            <button type="button" data-question="當回合的股價和成交量有哪些不同訊號？">股價與成交量怎麼一起看？</button>
+            <button type="button" data-question="營收成長就代表公司有獲利嗎？">營收成長等於獲利？</button>
+            <button type="button" data-question="公司展望和已公布的財報有什麼差別？">怎麼解讀公司展望？</button>
+            <button type="button" data-question="目前還缺哪些資訊，會影響我的決策？">還缺什麼資訊？</button>
+          </div>
+          <p id="chosen-question" class="small muted" aria-live="polite">請先點選上方的一個問題。</p>
+          <div id="coach-output" class="coach-output" aria-live="polite" hidden></div>
+        </section>
+      </div>
+    </section>
+
+    <section id="result-view" aria-labelledby="result-title" hidden>
+      <div class="result-head"><div><p id="result-status" class="eyebrow"></p><h2 id="result-title" tabindex="-1">決策復盤</h2></div><div class="replay-actions"><button type="button" id="retry-case" class="outline">同案例重試</button><button type="button" id="play-again" class="primary">再玩一次｜換案例</button></div></div>
+      <section id="closing-period" class="card closing-period" aria-labelledby="closing-title" hidden>
+        <div class="card-top"><h3 id="closing-title">結算前最後 10 個交易日</h3></div>
+        <div class="closing-period-grid">
+          <div id="closing-market"></div>
+          <div><h4>這段期間新增公告</h4><div id="closing-events"></div></div>
+        </div>
+      </section>
+      <div class="arena results-grid">
+        <section class="card" aria-labelledby="balance-title">
+          <div class="card-top"><h3 id="balance-title">模擬損益</h3><span id="settlement-date" class="date-tag"></span></div>
+          <div class="quote"><span class="number" id="result-assets"></span><span class="quote-unit">元總資產</span><span class="change" id="result-pnl"></span></div>
+          <div class="chart-area asset-chart"><canvas id="asset-chart" role="img" aria-label="各回合模擬資產變化"></canvas></div>
+          <div class="scroll-table result-table"><table><thead><tr><th scope="col">揭曉日期</th><th scope="col">模擬資產</th></tr></thead><tbody id="asset-body"></tbody></table></div>
+          <div class="final-holdings"><h3>結算時的持股與損益</h3><div id="final-holding-body"></div></div>
+          <details class="price-table-wrap final-market"><summary>查看完整關卡行情</summary><div class="scroll-table"><table><thead><tr><th scope="col">交易日</th><th scope="col">開盤價</th><th scope="col">收盤價</th><th scope="col">成交股數</th></tr></thead><tbody id="final-price-body"></tbody></table></div></details>
+        </section>
+        <section class="card feedback" aria-labelledby="feedback-title">
+          <div class="card-top"><h3 id="feedback-title">決策回饋</h3><span id="feedback-mode" class="date-tag"></span></div>
+          <p class="muted">回看每一回合的證據、風險與重新評估的條件。</p>
+          <div id="feedback-log"></div>
+        </section>
+      </div>
+      <section class="card follow-through" aria-labelledby="follow-title">
+        <div class="card-top"><h3 id="follow-title">策略對照與行情驗證</h3></div>
+        <div id="follow-baseline"></div>
+        <details id="follow-details" class="inline-details">
+          <summary>查閱截至結算日的行情驗證</summary>
+          <div id="follow-body"></div>
+          <div class="chart-area follow-chart"><canvas id="follow-chart" role="img" aria-label="首回合到結算日的台積電與大盤收盤漲跌比較"></canvas></div>
+          <div class="chart-legend"><span><i class="follow-stock"></i> 台積電</span><span><i class="follow-benchmark"></i> 加權指數</span></div>
+          <details class="inline-details">
+            <summary>查看逐日行情</summary><div id="follow-daily"></div>
+          </details>
+        </details>
+      </section>
+    </section>
+    <p id="announce" class="sr-only" aria-live="polite"></p>
+  </main>
+
+  <footer class="shell footer"><span>TAICA 生成式 AI 期末專案</span><span>歷史情境模擬 · 投資教育</span></footer>
+
+  <dialog id="about" aria-labelledby="about-title">
+    <div class="card-top"><h2 id="about-title">玩法與資料來源</h2><form method="dialog"><button class="outline" type="submit">關閉</button></form></div>
+    <p>十個案例各有六次決策，從第 0 日起每隔 10 個交易日推進，第 60 日收盤結算。每次推進可查看期間內逐日行情及新公布的月營收和季報。你可以隨時提前結算，並按已走過的日期復盤。</p>
+    <p>起始現金為新台幣 100,000 元，持股 0 股。買進或賣出可自訂股數，以下一個交易日開盤價模擬成交，遇到休市順延。若開盤時現金不足，買單不成交。觀望維持原有部位，賣出優先扣除最早買進的股數。</p>
+    <p>持股以當回合收盤價估值。持股報酬率以仍持有股票的成本計算，整體報酬率以起始資金計算。手續費與交易稅設為零。</p>
+    <p>行情採證交所歷史資料。事件卡由公司公告摘要，根據公開日期解鎖。</p>
+    <ul><li><a id="market-source" target="_blank" rel="noopener noreferrer"></a></li><li id="about-source" hidden><a id="event-source" target="_blank" rel="noopener noreferrer"></a></li></ul>
+  </dialog>
+  <dialog id="case-dialog" aria-labelledby="case-dialog-title">
+    <div class="card-top"><h2 id="case-dialog-title">選擇歷史案例</h2></div>
+    <p>切換會開啟新局。你也可以在結算後隨機換案例。</p>
+    <form method="dialog">
+      <label class="field-label" for="case-select">台積電案例</label>
+      <select id="case-select"></select>
+      <div class="dialog-actions"><button class="outline" value="cancel" autofocus>返回</button><button class="primary" value="switch">開始案例</button></div>
+    </form>
+  </dialog>
+  <dialog id="reset-dialog" aria-labelledby="reset-title"><h2 id="reset-title">重新開始這一局？</h2><p>目前的操作與理由會清除。</p><form method="dialog" class="dialog-actions"><button class="outline" value="cancel" autofocus>繼續這一局</button><button class="primary" value="reset">重新開始</button></form></dialog>
+  <noscript>請啟用 JavaScript 才能進行闖關。</noscript>
+</body>
+</html>
